@@ -1,0 +1,14 @@
+import { Router } from 'express';
+import { Deck, Flashcard } from '../models/index.js';
+import { requireAuth } from '../middleware/auth.js';
+const router = Router(); router.use(requireAuth);
+router.get('/', async (req, res, next) => { try {
+  const decks = await Deck.aggregate([{ $match: { user: req.user._id } }, { $lookup: { from: 'flashcards', localField: '_id', foreignField: 'deck', as: 'cards' } }, { $addFields: { cardCount: { $size: '$cards' }, dueCount: { $size: { $filter: { input: '$cards', as: 'c', cond: { $lte: ['$$c.dueDate', new Date()] } } } }, masteredCount: { $size: { $filter: { input: '$cards', as: 'c', cond: { $gte: ['$$c.interval', 21] } } } } } }, { $project: { cards: 0 } }, { $sort: { updatedAt: -1 } }]); res.json({ decks });
+} catch(e){next(e);} });
+router.post('/', async (req,res,next)=>{try{const deck=await Deck.create({user:req.user._id,title:req.body.title,description:req.body.description,category:req.body.category,color:req.body.color,tags:req.body.tags});res.status(201).json({deck});}catch(e){next(e);}});
+router.get('/:id', async(req,res,next)=>{try{const deck=await Deck.findOne({_id:req.params.id,user:req.user._id});if(!deck)return res.status(404).json({message:'Deck not found'});const cards=await Flashcard.find({deck:deck._id,user:req.user._id}).sort({createdAt:-1});res.json({deck,cards});}catch(e){next(e);}});
+router.put('/:id',async(req,res,next)=>{try{const deck=await Deck.findOneAndUpdate({_id:req.params.id,user:req.user._id},{$set:{title:req.body.title,description:req.body.description,category:req.body.category,color:req.body.color,tags:req.body.tags}},{new:true,runValidators:true});if(!deck)return res.status(404).json({message:'Deck not found'});res.json({deck});}catch(e){next(e);}});
+router.delete('/:id',async(req,res,next)=>{try{const deck=await Deck.findOneAndDelete({_id:req.params.id,user:req.user._id});if(!deck)return res.status(404).json({message:'Deck not found'});await Flashcard.deleteMany({deck:deck._id,user:req.user._id});res.json({message:'Deck and its cards deleted'});}catch(e){next(e);}});
+router.get('/:id/cards',async(req,res,next)=>{try{const deck=await Deck.findOne({_id:req.params.id,user:req.user._id});if(!deck)return res.status(404).json({message:'Deck not found'});const cards=await Flashcard.find({deck:deck._id,user:req.user._id}).sort({dueDate:1});res.json({cards});}catch(e){next(e);}});
+router.post('/:id/cards',async(req,res,next)=>{try{const deck=await Deck.findOne({_id:req.params.id,user:req.user._id});if(!deck)return res.status(404).json({message:'Deck not found'});const card=await Flashcard.create({user:req.user._id,deck:deck._id,front:req.body.front,back:req.body.back,tags:req.body.tags,difficulty:req.body.difficulty});res.status(201).json({card});}catch(e){next(e);}});
+export default router;

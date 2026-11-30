@@ -1,0 +1,21 @@
+
+services:
+  mongodb:
+    image: mongo:7
+    container_name: recall-mongodb
+    restart: unless-stopped
+
+    ports:
+      - "27018:27017"
+
+    volumes:
+      - recall_mongo_data:/data/db
+
+    healthcheck:
+      test: ["CMD", "mongosh", "--eval", "db.adminCommand('ping')"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  recall_mongo_data:
