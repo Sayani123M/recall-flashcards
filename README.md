@@ -34,3 +34,4 @@ RECALL uses an SM-2-inspired four-grade scheduler (Again / Hard / Good / Easy). 
 
 ## Production checklist
 Set strong secrets, use MongoDB Atlas with network access restricted, configure HTTPS and an allowed client origin, add rate limiting/monitoring, and deploy client and API. No cloud credentials are included. A live public URL requires your hosting and database accounts.
+Link: https://recall-flashcards-ruddy.vercel.app/
